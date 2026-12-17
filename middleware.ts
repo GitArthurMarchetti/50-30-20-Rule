@@ -12,6 +12,7 @@ function isPublicPath(pathname: string) {
     pathname === "/api/login" ||
     pathname === "/api/register" ||
     pathname === "/api/csrf-token" || // Allow CSRF token endpoint
+    pathname === "/api/health" || // Used by the keep-alive workflow
     pathname.startsWith("/_next") ||
     pathname.startsWith("/favicon.ico") ||
     pathname.startsWith("/robots.txt") ||

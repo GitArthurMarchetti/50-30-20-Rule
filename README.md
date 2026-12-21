@@ -55,6 +55,10 @@ This is a [Next.js](https://nextjs.org) project for managing personal finances u
 
    Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
+## 📱 Automatic Purchases
+
+An iPhone shortcut (iOS 27) can send each Apple Pay purchase to `POST /api/capture` as soon as the Wallet notification arrives. Open `/capture` in the app to create the key and follow the steps. New stores ask for a category once; the next purchases there reuse it.
+
 ## 📜 Available Scripts
 
 ### Development

@@ -9,7 +9,7 @@ export function formatCurrency(
   amount: number | Decimal | null | undefined, 
   options: CurrencyOptions = {}
 ): string {
-  const { locale = "en", currency = "CAD" } = options;
+  const { locale = "en-CA", currency = "CAD" } = options;
 
   let numericAmount = 0; 
   if (typeof amount === 'number') {

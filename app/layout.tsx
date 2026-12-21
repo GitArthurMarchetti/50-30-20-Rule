@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { ErrorBoundary } from "./components/ErrorBoundary";
@@ -18,6 +18,11 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Gold Rule",
   description: "Personal finance with the 50/30/20 rule: needs, wants and savings.",
+};
+
+export const viewport: Viewport = {
+  themeColor: "#16191E",
+  viewportFit: "cover",
 };
 
 export default function RootLayout({

@@ -169,7 +169,7 @@ function PendingTransactionRow({
   };
 
   return (
-    <div className="p-3 mb-2 text-sm card-transaction rounded transition-all duration-200 hover:shadow-sm relative">
+    <div className="relative rounded-2xl bg-white/5 p-4 text-sm">
       <div className="flex flex-wrap items-start gap-4">
         {/* Checkbox */}
         <input
@@ -186,7 +186,7 @@ function PendingTransactionRow({
             <h4 className="font-medium text-sm">{transaction.description}</h4>
             {transaction.isDuplicate && (
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-yellow-500/20 text-yellow-500 border border-yellow-500/30">
-                <Copy className="h-3 w-3" />
+                <Copy className="size-4" />
                 Duplicate
               </span>
             )}
@@ -211,14 +211,14 @@ function PendingTransactionRow({
           {isEditing && (
             <div className="space-y-3 pt-3 border-t border-input">
               <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1">
+                <div className="col-span-2 space-y-1">
                   <label className="text-xs font-medium">Description</label>
                   <input
                     type="text"
                     value={editDescription}
                     onChange={(e) => setEditDescription(e.target.value)}
                     disabled={isUpdating}
-                    className="flex h-8 w-full rounded-md border border-input bg-background px-2 py-1 text-xs ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="field"
                   />
                 </div>
 
@@ -241,18 +241,7 @@ function PendingTransactionRow({
                     disabled={isUpdating}
                     step="0.01"
                     min="0"
-                    className="flex h-8 w-full rounded-md border border-input bg-background px-2 py-1 text-xs ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <label className="text-xs font-medium">Date</label>
-                  <input
-                    type="date"
-                    value={editDate}
-                    onChange={(e) => setEditDate(e.target.value)}
-                    disabled={isUpdating}
-                    className="flex h-8 w-full rounded-md border border-input bg-background px-2 py-1 text-xs ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="field"
                   />
                 </div>
 
@@ -272,7 +261,7 @@ function PendingTransactionRow({
                       }
                     }}
                     disabled={isUpdating}
-                    className="flex h-8 w-full rounded-md border border-input bg-background px-2 py-1 text-xs ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="field"
                   >
                     <option value="INCOME">Income</option>
                     <option value="NEEDS">Needs</option>
@@ -280,6 +269,17 @@ function PendingTransactionRow({
                     <option value="INVESTMENTS">Investments</option>
                     <option value="RESERVES">Reserves</option>
                   </select>
+                </div>
+
+                <div className="col-span-2 space-y-1">
+                  <label className="text-xs font-medium">Date</label>
+                  <input
+                    type="date"
+                    value={editDate}
+                    onChange={(e) => setEditDate(e.target.value)}
+                    disabled={isUpdating}
+                    className="field"
+                  />
                 </div>
               </div>
 
@@ -289,7 +289,7 @@ function PendingTransactionRow({
                   value={editCategoryId}
                   onChange={(e) => setEditCategoryId(e.target.value)}
                   disabled={isUpdating || availableCategories.length === 0}
-                  className="flex h-8 w-full rounded-md border border-input bg-background px-2 py-1 text-xs ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="field"
                 >
                   <option value="">No Category</option>
                   {availableCategories.map((category) => (
@@ -305,11 +305,11 @@ function PendingTransactionRow({
                   type="button"
                   onClick={handleSave}
                   disabled={isUpdating}
-                  className="inline-flex h-7 items-center justify-center rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="button-primary"
                 >
                   {isUpdating ? (
                     <>
-                      <Loader2 className="h-3 w-3 animate-spin mr-1" />
+                      <Loader2 className="size-4 animate-spin mr-1" />
                       Saving...
                     </>
                   ) : (
@@ -320,7 +320,7 @@ function PendingTransactionRow({
                   type="button"
                   onClick={handleCancel}
                   disabled={isUpdating}
-                  className="inline-flex h-7 items-center justify-center rounded-md border border-input bg-background px-3 text-xs font-medium transition-colors hover:bg-accent disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="button-soft"
                 >
                   Cancel
                 </button>
@@ -330,13 +330,13 @@ function PendingTransactionRow({
         </div>
 
         {/* Right side - Actions (Fixed to right edge) */}
-        <div className="ml-auto flex shrink-0 items-center gap-2">
+        <div className={`ml-auto shrink-0 items-center gap-2 ${isEditing ? "hidden" : "flex"}`}>
           <button
             type="button"
             onClick={() => setIsEditing(!isEditing)}
             disabled={isUpdating || isCommitting || isRejecting}
-            className="p-2 rounded-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-            aria-label={isEditing ? "Cancel editing" : "Edit inline"}
+            className="flex size-11 cursor-pointer items-center justify-center rounded-full hover:bg-white/10 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            aria-label="Edit transaction"
           >
             <Edit2 className="h-4 w-4" />
           </button>
@@ -344,7 +344,7 @@ function PendingTransactionRow({
             type="button"
             onClick={handleReject}
             disabled={isCommitting || isUpdating || isRejecting}
-            className="p-2 rounded-sm text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="flex size-11 cursor-pointer items-center justify-center rounded-full hover:bg-white/10 text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-50 disabled:cursor-not-allowed"
             aria-label="Reject transaction"
           >
             {isRejecting ? (
@@ -357,16 +357,16 @@ function PendingTransactionRow({
             type="button"
             onClick={handleCommit}
             disabled={isCommitting || isUpdating || isRejecting}
-            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-md bg-primary text-primary-foreground text-xs font-medium transition-colors hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="button-primary min-h-11 px-4 text-sm"
           >
             {isCommitting ? (
               <>
-                <Loader2 className="h-3 w-3 animate-spin" />
+                <Loader2 className="size-4 animate-spin" />
                 Importing...
               </>
             ) : (
               <>
-                <CheckCircle2 className="h-3 w-3" />
+                <CheckCircle2 className="size-4" />
                 Approve
               </>
             )}
@@ -821,7 +821,7 @@ export default function PendingTransactionsManager({
   // --------------------------------------------------------------------------
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[700px] h-[85vh] border-none flex flex-col overflow-hidden">
+      <DialogContent className="flex h-[85dvh] flex-col overflow-hidden sm:max-w-2xl">
         <DialogHeader className="flex-shrink-0">
           <div className="flex items-center justify-between">
             <div>
@@ -866,7 +866,7 @@ export default function PendingTransactionsManager({
 
         {/* Content - Scrollable Area */}
         <div className="min-h-0 flex-1 overflow-y-auto">
-          <div className="pr-4">
+          <div>
             {isLoading ? (
               <div className="space-y-3">
                 {[1, 2, 3].map((i) => (
@@ -912,7 +912,7 @@ export default function PendingTransactionsManager({
         <div className="flex-shrink-0 flex flex-col gap-3 pt-4 border-t">
           {/* Batch Actions */}
           {selectedIds.size > 0 && (
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="text-xs text-muted-foreground">
                 {selectedIds.size} selected
               </span>
@@ -920,16 +920,16 @@ export default function PendingTransactionsManager({
                 type="button"
                 onClick={handleBatchApprove}
                 disabled={isBatchProcessing}
-                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-md bg-primary text-primary-foreground text-xs font-medium transition-colors hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="button-primary min-h-11 px-4 text-sm"
               >
                 {isBatchProcessing ? (
                   <>
-                    <Loader2 className="h-3 w-3 animate-spin" />
+                    <Loader2 className="size-4 animate-spin" />
                     Processing...
                   </>
                 ) : (
                   <>
-                    <CheckCircle2 className="h-3 w-3" />
+                    <CheckCircle2 className="size-4" />
                     Approve Selected ({selectedIds.size})
                   </>
                 )}
@@ -938,16 +938,16 @@ export default function PendingTransactionsManager({
                 type="button"
                 onClick={handleBatchReject}
                 disabled={isBatchProcessing}
-                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-md border border-destructive text-destructive text-xs font-medium transition-colors hover:bg-destructive/10 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="button-soft min-h-11 px-4 text-sm text-red-400"
               >
                 {isBatchProcessing ? (
                   <>
-                    <Loader2 className="h-3 w-3 animate-spin" />
+                    <Loader2 className="size-4 animate-spin" />
                     Processing...
                   </>
                 ) : (
                   <>
-                    <X className="h-3 w-3" />
+                    <X className="size-4" />
                     Reject Selected ({selectedIds.size})
                   </>
                 )}
@@ -964,7 +964,7 @@ export default function PendingTransactionsManager({
             <button
               type="button"
               onClick={onClose}
-              className="inline-flex h-9 items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium ring-offset-background transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              className="button-soft"
             >
               Close
             </button>

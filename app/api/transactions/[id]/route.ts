@@ -16,6 +16,7 @@ import {
 // Internal - Services
 import { prisma } from "@/prisma/db";
 import { refreshMonthlySummaries } from "@/app/lib/services/summary-service";
+import { rememberStore } from "@/app/lib/services/store-service";
 
 // Internal - Utilities
 import {
@@ -310,8 +311,19 @@ const putHandler: AuthenticatedHandler<RouteParams> = async (
           type: transactionType,
           date: transactionDate,
           categoryId: parsedCategoryId,
+          needsReview: false,
         },
       });
+
+      const { storeKey, storeName } = existingTransaction;
+      if (storeKey && storeName) {
+        await rememberStore(tx, session.userId, {
+          key: storeKey,
+          name: storeName,
+          type: transactionType,
+          categoryId: parsedCategoryId,
+        });
+      }
 
       await refreshMonthlySummaries(tx, session.userId, existingTransaction.date, transactionDate);
 

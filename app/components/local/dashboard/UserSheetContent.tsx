@@ -69,7 +69,7 @@ export function UserSheet() {
           
           <div className="flex-1" />
           
-          <SheetFooter className="flex-col gap-4 border-t pt-4 mt-auto">
+          <SheetFooter className="mt-auto flex-col gap-4 pt-4">
             <Skeleton className="h-10 w-full" />
             <Skeleton className="h-4 w-48 mx-auto" />
           </SheetFooter>
@@ -87,13 +87,13 @@ export function UserSheet() {
           
           <div className="flex-1" />
           
-          <SheetFooter className="flex-col gap-4 border-t pt-4 mt-auto">
+          <SheetFooter className="mt-auto flex-col gap-4 pt-4">
             <button
-              className="w-full inline-flex h-10 items-center justify-center rounded-md transaction-background cursor-pointer transaction px-4 py-2 text-sm font-medium text-primary-foreground ring-offset-background transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50"
+              className="button-soft w-full"
               onClick={handleLogout}
               disabled={isLoading}
             >
-              {isLoading ? "Exiting..." : "Logout"}
+              {isLoading ? "Exiting..." : "Log out"}
             </button>
             <p className="text-xs text-muted-foreground text-center flex items-center justify-center gap-1">
               Made with <Heart className="size-3 fill-red-500 text-red-500" /> by Arthur Marchetti

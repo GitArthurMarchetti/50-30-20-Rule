@@ -118,29 +118,19 @@ const FinancialEntryRow = memo(function FinancialEntryRow(props: FinancialEntryR
     <>
       <div
         onClick={handleOpenModal}
-        className={`group flex justify-between items-start p-2 mb-2 text-sm  card-transaction rounded transition-opacity ${deletingClasses} cursor-pointer min-w-0`}
+        className={`group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 mb-2 text-sm card-transaction rounded transition-opacity ${deletingClasses} cursor-pointer`}
       >
-        <div className="flex-1 min-w-0 flex flex-col pr-2">
-          <span className="secondary-text line-clamp-2 break-words">{label}</span>
-          
-          <span className="secondary-text truncate text-xs mt-1"> 
-            {categoryName || 'No Category'}
-          </span>
-
-        </div>
-        <div className="flex items-center gap-2 flex-shrink-0 self-center">
-          <span className={`font-medium ${amountColorClass} whitespace-nowrap`}>
-            {formattedAmount}
-          </span>
-          <button
-            onClick={handleDelete}
-            disabled={isDeleting}
-            className="opacity-0 group-hover:opacity-100 flex items-center justify-center h-7 w-7 rounded-md text-red-500 hover:text-red-400 hover:bg-red-500/10 active:bg-red-500/20 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer z-10 flex-shrink-0"
-            aria-label="Delete transaction"
-          >
-            <Trash2 size={14} className="transition-transform duration-200 group-hover:scale-110" />
-          </button>
-        </div>
+        <span className="font-semibold line-clamp-2 break-words">{label}</span>
+        <button
+          onClick={handleDelete}
+          disabled={isDeleting}
+          className="[@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100 -mr-2 justify-self-end flex size-7 items-center justify-center rounded-md text-red-500 hover:bg-red-500/10 hover:text-red-400 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+          aria-label="Delete transaction"
+        >
+          <Trash2 size={14} />
+        </button>
+        <span className="secondary-text truncate text-xs">{categoryName || "No Category"}</span>
+        <span className={`font-medium ${amountColorClass} whitespace-nowrap`}>{formattedAmount}</span>
       </div>
 
       <TransactionEditModal

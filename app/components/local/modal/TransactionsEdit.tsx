@@ -10,6 +10,7 @@ import { useEffect, useState, FormEvent } from "react";
 import { TransactionType } from "@/app/generated/prisma";
 
 // Internal - Services
+import { dayToDate } from "@/app/lib/months";
 import { categoryService, Category } from "@/app/lib/client/category-service";
 import { transactionService } from "@/app/lib/client/transaction-service";
 import { ApiError } from "@/app/lib/client/api-client";
@@ -169,7 +170,7 @@ export default function TransactionEditModal({
         amount: numericAmount,
         type: transaction.type,
         categoryId: categoryId,
-        date: new Date(formData.date + "T00:00:00"),
+        date: dayToDate(String(formData.date)),
       });
 
       await onTransactionUpdated();

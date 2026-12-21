@@ -1,19 +1,13 @@
-import { Suspense } from 'react';
-import LoginForm from './loginForm';
-
-
-function LoadingFallback() {
-  return (
-    <div className="min-h-dvh flex items-center justify-center bg-gray-100 p-4">
-      <p>Loading...</p>
-    </div>
-  );
-}
+import { Suspense } from "react";
+import AuthLayout from "@/app/components/local/auth/AuthLayout";
+import LoginForm from "./loginForm";
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<LoadingFallback />}>
-      <LoginForm />
-    </Suspense>
+    <AuthLayout title="Welcome back" subtitle="Sign in to see how your month is going.">
+      <Suspense>
+        <LoginForm />
+      </Suspense>
+    </AuthLayout>
   );
 }

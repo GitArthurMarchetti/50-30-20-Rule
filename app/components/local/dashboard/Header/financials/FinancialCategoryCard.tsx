@@ -9,7 +9,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 import AddTransactionButton from "../../../modal/TransactionButton";
-import { ScrollArea } from "@/components/ui/scroll-area"
 import { FinancialCategoryCardProps } from "@/app/types/financialsType";
 import { formatCurrency } from "@/app/lib/formatters";
 import FinancialEntryRowSkeleton from "./FinancialEntryRowSkeleton";
@@ -90,7 +89,7 @@ const FinancialCategoryCard = memo(function FinancialCategoryCard({
 
 
     return (
-        <div className="secondary-background flex flex-col h-full w-full rounded-lg overflow-hidden">
+        <div className={`secondary-background flex min-h-0 w-full flex-col overflow-hidden rounded-lg ${title === "Income" ? "sm:col-span-2 xl:col-span-1" : ""}`}>
             <div className="pt-5 pb-5 flex items-center flex-shrink-0 w-full">
                 <div className="w-10 flex justify-start pl-2">
                     {title !== "Income" && (
@@ -115,7 +114,7 @@ const FinancialCategoryCard = memo(function FinancialCategoryCard({
                         </DropdownMenu>
                     )}
                 </div>
-                <h1 className={`title flex-1 text-center ${categoryColorClass}`}>{title}</h1>
+                <h2 className={`title flex-1 text-center ${categoryColorClass}`}>{title}</h2>
                 <div className="w-10 flex justify-end pr-2">
                     <AddTransactionButton
                         categoryType={categoryType}
@@ -125,19 +124,15 @@ const FinancialCategoryCard = memo(function FinancialCategoryCard({
                 </div>
             </div>
 
-            <div className="flex-grow min-h-0">
-                <ScrollArea className="h-full w-full">
-                    <div className="p-2">
-                        {showSkeleton ? (
-                            // Show skeleton for each existing item or a minimum number
-                            Array.from({ length: React.Children.count(children) || 3 }).map((_, i) => (
-                                <FinancialEntryRowSkeleton key={`skeleton-${i}`} />
-                            ))
-                        ) : (
-                            children
-                        )}
-                    </div>
-                </ScrollArea>
+            <div className="max-h-80 min-h-24 flex-1 overflow-y-auto p-2 xl:max-h-none xl:min-h-0">
+                {showSkeleton
+                    ? Array.from({ length: React.Children.count(children) || 3 }).map((_, i) => (
+                          <FinancialEntryRowSkeleton key={`skeleton-${i}`} />
+                      ))
+                    : children}
+                {!showSkeleton && React.Children.count(children) === 0 && (
+                    <p className="py-6 text-center text-sm text-gray-400">No transactions yet</p>
+                )}
             </div>
 
             {title === "Income" ? (

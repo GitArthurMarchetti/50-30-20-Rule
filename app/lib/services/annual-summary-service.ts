@@ -1,59 +1,51 @@
-import { prisma } from "@/prisma/db";
 import { Decimal } from "@prisma/client/runtime/library";
+import { prisma } from "@/prisma/db";
+import { getBalanceBefore } from "./summary-service";
 
 export async function getAnnualSummary(userId: number, year: number) {
-  const firstDayOfYear = new Date(year, 0, 1); 
-  const lastDayOfYear = new Date(year, 11, 31, 23, 59, 59);
+  const firstDay = new Date(Date.UTC(year, 0, 1));
+  const [startingBalance, summaries] = await Promise.all([
+    getBalanceBefore(userId, firstDay),
+    prisma.monthlySummary.findMany({
+      where: { userId, month_year: { gte: firstDay, lt: new Date(Date.UTC(year + 1, 0, 1)) } },
+      orderBy: { month_year: "asc" },
+    }),
+  ]);
 
-  const monthlySummaries = await prisma.monthlySummary.findMany({
-    where: {
-      userId: userId,
-      month_year: {
-        gte: firstDayOfYear,
-        lte: lastDayOfYear,
-      },
-    },
-    orderBy: { 
-      month_year: 'asc',
-    }
+  const zero = new Decimal(0);
+  const totals = {
+    total_income: zero,
+    needs_expenses: zero,
+    wants_expenses: zero,
+    total_savings: zero,
+    total_investments: zero,
+  };
+  let balance = startingBalance;
+
+  const months = summaries.map((summary) => {
+    const { total_income, needs_expenses, wants_expenses, total_savings, total_investments } = summary;
+    totals.total_income = totals.total_income.add(total_income);
+    totals.needs_expenses = totals.needs_expenses.add(needs_expenses);
+    totals.wants_expenses = totals.wants_expenses.add(wants_expenses);
+    totals.total_savings = totals.total_savings.add(total_savings);
+    totals.total_investments = totals.total_investments.add(total_investments);
+    balance = balance
+      .add(total_income)
+      .sub(needs_expenses)
+      .sub(wants_expenses)
+      .sub(total_savings)
+      .sub(total_investments);
+
+    return {
+      month: summary.month_year.getUTCMonth(),
+      total_income,
+      needs_expenses,
+      wants_expenses,
+      total_savings,
+      total_investments,
+      final_balance: balance,
+    };
   });
 
-  if (monthlySummaries.length === 0) {
-    return {
-      year,
-      total_income: new Decimal(0),
-      needs_expenses: new Decimal(0),
-      wants_expenses: new Decimal(0),
-      total_savings: new Decimal(0),
-      total_investments: new Decimal(0),
-      final_balance: new Decimal(0),
-    };
-  }
-  const totals = monthlySummaries.reduce(
-    (acc, summary) => {
-      acc.total_income = acc.total_income.add(summary.total_income);
-      acc.needs_expenses = acc.needs_expenses.add(summary.needs_expenses);
-      acc.wants_expenses = acc.wants_expenses.add(summary.wants_expenses);
-      acc.total_savings = acc.total_savings.add(summary.total_savings);
-      acc.total_investments = acc.total_investments.add(summary.total_investments);
-      return acc;
-    },
-    {
-      total_income: new Decimal(0),
-      needs_expenses: new Decimal(0),
-      wants_expenses: new Decimal(0),
-      total_savings: new Decimal(0),
-      total_investments: new Decimal(0),
-    }
-  );
-
-
-
-  const final_balance = monthlySummaries[monthlySummaries.length - 1].final_balance;
-
-  return {
-    year,
-    ...totals, 
-    final_balance,
-  };
+  return { year, ...totals, final_balance: balance, months };
 }

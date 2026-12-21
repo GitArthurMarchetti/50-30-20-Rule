@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import { TransactionType } from "@/app/generated/prisma";
 
 // Internal - Services
+import { dayToDate, suggestedDay } from "@/app/lib/months";
 import { categoryService, Category } from "@/app/lib/client/category-service";
 import { transactionService } from "@/app/lib/client/transaction-service";
 import { ApiError } from "@/app/lib/client/api-client";
@@ -57,9 +58,7 @@ export default function AddTransactionButton({
   const [open, setOpen] = useState(false);
   const [description, setDescription] = useState("");
   const [amount, setAmount] = useState("");
-  const [date, setDate] = useState(
-    selectedDate.toISOString().split("T")[0]
-  );
+  const [date, setDate] = useState(() => suggestedDay(selectedDate));
   const [categoryId, setCategoryId] = useState("");
   const [categories, setCategories] = useState<Category[]>([]);
   const [isCategoriesLoading, setIsCategoriesLoading] = useState(false);
@@ -77,12 +76,6 @@ export default function AddTransactionButton({
   // Effects
   // --------------------------------------------------------------------------
   useEffect(() => {
-    const newDate = new Date(selectedDate);
-    newDate.setDate(1);
-    setDate(newDate.toISOString().split("T")[0]);
-  }, [selectedDate]);
-
-  useEffect(() => {
     if (open) {
       setDescription("");
       setAmount("");
@@ -90,9 +83,7 @@ export default function AddTransactionButton({
       setError("");
       setIsCategoriesLoading(true);
 
-      const newDate = new Date(selectedDate);
-      newDate.setDate(1);
-      setDate(newDate.toISOString().split("T")[0]);
+      setDate(suggestedDay(selectedDate));
 
       // Fetch categories for this transaction type
       categoryService
@@ -164,7 +155,7 @@ export default function AddTransactionButton({
       await transactionService.create({
         description,
         amount: numericAmount,
-        date: new Date(date + "T00:00:00"),
+        date: dayToDate(date),
         type: categoryType,
         categoryId: finalCategoryId,
       });

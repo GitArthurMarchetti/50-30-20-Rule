@@ -23,9 +23,9 @@ export default function FinancialStatement({
     const percentageOfRevenue = (value / totalIncome) * 100;
 
     switch (label) {
-      case "E. Fixed":
+      case "Needs":
         return percentageOfRevenue > 50;
-      case "E. Variable":
+      case "Wants":
         return percentageOfRevenue > 30;
       case "Reserves":
         return percentageOfRevenue > 10;
@@ -58,18 +58,18 @@ export default function FinancialStatement({
 
   const statementData = {
     rows: [
-      { label: "Revenue", amount: formatCurrency(totalIncome), percentage: "100%", isBad: false },
+      { label: "Available", amount: formatCurrency(totalIncome), percentage: "100%", isBad: false },
       {
-        label: "E. Fixed",
+        label: "Needs",
         amount: formatCurrency(totalNeeds),
         percentage: calculatePercentage(totalNeeds),
-        isBad: isRowInBadSituation("E. Fixed", totalNeeds)
+        isBad: isRowInBadSituation("Needs", totalNeeds)
       },
       {
-        label: "E. Variable",
+        label: "Wants",
         amount: formatCurrency(totalWants),
         percentage: calculatePercentage(totalWants),
-        isBad: isRowInBadSituation("E. Variable", totalWants)
+        isBad: isRowInBadSituation("Wants", totalWants)
       },
       {
         label: "Reserves",
@@ -93,30 +93,13 @@ export default function FinancialStatement({
   };
 
   return (
-    <section className="h-5/9 w-full mb-auto flex flex-col gap-4 ">
-      <div className="h-1/6 flex justify-center">
-        <h1 className="title m-auto text-center">Financial Statement</h1>
-      </div>
-      <div className="h-4/6 flex flex-col justify-evenly">
-
-        {statementData.rows.map((row) => (
-          <FinancialStatementRow
-            key={row.label}
-            label={row.label}
-            amount={row.amount}
-            percentage={row.percentage}
-            isBad={row.isBad}
-          />
-        ))}
-      </div>
-      <div className="h-1/6 flex justify-center">
-        <FinancialStatementRow
-          label={statementData.result.label}
-          amount={statementData.result.amount}
-          percentage={statementData.result.percentage}
-          isTotal={true}
-          isBad={statementData.result.isBad}
-        />
+    <section className="mt-5 flex flex-col gap-2">
+      <h2 className="title mb-2 text-center">Financial Statement</h2>
+      {statementData.rows.map((row) => (
+        <FinancialStatementRow key={row.label} {...row} />
+      ))}
+      <div className="mt-4">
+        <FinancialStatementRow {...statementData.result} />
       </div>
     </section>
   );

@@ -33,8 +33,7 @@ import {
 import { logSuccess, logError } from "@/app/lib/logger";
 import { checkRateLimit, getClientIdentifier } from "@/app/lib/rate-limiter";
 import { TRANSACTION_IMPORT } from "@/app/lib/validation-constants";
-import { parseCSV } from "@/app/lib/utils/csv-parser";
-import { parseAmountString } from "@/app/lib/utils/amount-parser";
+import { readCSVRows } from "@/app/lib/utils/import-rows";
 
 // ============================================================================
 // TYPES
@@ -46,168 +45,6 @@ interface ParsedRow {
   type: TransactionType;
   categoryId?: number | null;
   rawData?: unknown;
-}
-
-// ============================================================================
-// CSV PARSING
-// ============================================================================
-// CSV parsing logic moved to @/app/lib/utils/csv-parser.ts for reusability
-
-/**
- * Map CSV row from bank format to our standard format
- * WHY: Bank CSV has different headers - need to normalize to our schema
- * Headers: Filter, Date, Description, Sub-description, Type of Transaction, Amount, Balance
- * This function handles the specific format from Brazilian banks
- * 
- * @param row - CSV row as array of strings
- * @param headerMap - Map of header names to column indices
- * @returns Normalized row object or null if row is invalid
- */
-function mapBankCSVRowToStandard(
-  row: string[],
-  headerMap: Map<string, number>
-): Record<string, unknown> | null {
-  // Skip empty rows
-  // WHY: Empty rows don't represent valid transactions
-  if (row.every((cell) => !cell || cell.trim().length === 0)) {
-    return null;
-  }
-
-  const rowObject: Record<string, unknown> = {};
-
-  // Get column indices
-  const dateIdx = headerMap.get("date");
-  const descriptionIdx = headerMap.get("description");
-  const subDescriptionIdx = headerMap.get("sub-description");
-  const typeIdx = headerMap.get("type of transaction");
-  const amountIdx = headerMap.get("amount");
-
-  // Validate required columns exist
-  if (
-    dateIdx === undefined ||
-    amountIdx === undefined ||
-    typeIdx === undefined
-  ) {
-    return null; // Skip row if required columns missing
-  }
-
-  // 1. Description: Use Sub-description, fallback to Description
-  // WHY: Sub-description is usually more specific (e.g., "PIX Transfer") than main description
-  if (subDescriptionIdx !== undefined && row[subDescriptionIdx]?.trim()) {
-    rowObject.description = row[subDescriptionIdx].trim();
-  } else if (descriptionIdx !== undefined && row[descriptionIdx]?.trim()) {
-    rowObject.description = row[descriptionIdx].trim();
-  } else {
-    return null; // Skip row if no description available
-  }
-
-  // 2. Date: Parse Date column (Format YYYY-MM-DD)
-  const dateString = row[dateIdx]?.trim();
-  if (!dateString) {
-    return null; // Skip row if no date
-  }
-  rowObject.date = dateString;
-
-  // 3. Amount: Parse Amount column using utility function
-  const amountStr = row[amountIdx]?.trim() || "";
-  const parsedAmount = parseAmountString(amountStr);
-  
-  if (parsedAmount === null) {
-    return null; // Skip row if amount is invalid
-  }
-  
-  rowObject.amount = parsedAmount;
-
-  // 4. Type Mapping: Credit/positive -> INCOME, Debit/negative -> NEEDS
-  // WHY: Bank CSV uses "credit"/"debit" terminology, we map to our transaction types
-  const typeString = row[typeIdx]?.trim().toLowerCase() || "";
-
-  // Determine type based on Type of Transaction column first, then amount sign
-  // WHY: Bank CSV may have explicit type, but we also infer from amount sign as fallback
-  if (typeString === "credit" || parsedAmount > 0) {
-    rowObject.type = "INCOME";
-  } else if (typeString === "debit" || parsedAmount < 0) {
-    rowObject.type = "NEEDS";
-  } else {
-    // Default to NEEDS if we can't determine (shouldn't happen, but safe fallback)
-    rowObject.type = "NEEDS";
-  }
-
-  // Store raw data for reference
-  // WHY: Preserve original data for debugging and user review
-  rowObject.rawData = {
-    filter: headerMap.has("filter") ? row[headerMap.get("filter")!] : null,
-    date: dateString,
-    description: descriptionIdx !== undefined ? row[descriptionIdx] : null,
-    subDescription:
-      subDescriptionIdx !== undefined ? row[subDescriptionIdx] : null,
-    typeOfTransaction: typeString,
-    amount: amountStr,
-    balance: headerMap.has("balance") ? row[headerMap.get("balance")!] : null,
-  };
-
-  return rowObject;
-}
-
-/**
- * Parse CSV file into array of objects
- * WHY: Converts CSV rows to structured objects for validation
- * Handles bank-specific CSV format with custom headers
- */
-/**
- * Parse CSV file into array of objects
- * WHY: Converts CSV rows to structured objects for validation
- * Handles bank-specific CSV format with custom headers
- * 
- * @param content - Raw CSV file content
- * @returns Array of row objects with normalized headers
- */
-function parseCSVFile(content: string): unknown[] {
-  const rows = parseCSV(content);
-  if (rows.length === 0) {
-    return [];
-  }
-
-  // First row is header - normalize to lowercase for matching
-  // WHY: Case-insensitive header matching improves compatibility with various CSV formats
-  const headers = rows[0].map((header) => String(header).toLowerCase().trim());
-  const dataRows = rows.slice(1);
-
-  // Create header map for efficient lookup
-  const headerMap = new Map<string, number>();
-  headers.forEach((header, index) => {
-    headerMap.set(header, index);
-  });
-
-  // Check if this is the bank CSV format
-  const isBankFormat =
-    headerMap.has("date") &&
-    headerMap.has("amount") &&
-    headerMap.has("type of transaction");
-
-  if (isBankFormat) {
-    // Use bank-specific mapping
-    return dataRows
-      .map((row) => mapBankCSVRowToStandard(row, headerMap))
-      .filter((obj): obj is Record<string, unknown> => obj !== null);
-  }
-
-  // Fallback to standard CSV format (original logic)
-  // WHY: Supports generic CSV format when bank-specific format is not detected
-  return dataRows
-    .map((row) => {
-      // Skip empty rows
-      if (row.every((cell) => !cell || cell.trim().length === 0)) {
-        return null;
-      }
-
-      const rowObject: Record<string, unknown> = {};
-      headers.forEach((header, index) => {
-        rowObject[header] = row[index] || "";
-      });
-      return rowObject;
-    })
-    .filter((rowObject): rowObject is Record<string, unknown> => rowObject !== null);
 }
 
 // ============================================================================
@@ -459,7 +296,7 @@ const postHandler: AuthenticatedHandler<Record<string, never>> = async (
         }
         parsedRows = jsonData;
       } else {
-        parsedRows = parseCSVFile(fileContent);
+        parsedRows = readCSVRows(fileContent);
       }
     } catch (error) {
       return badRequestResponse(

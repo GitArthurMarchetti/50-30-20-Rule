@@ -12,7 +12,7 @@ export default function DashboardHeader({
   selectedDate,
 }: DashboardHeaderProps) {
   return (
-    <header className="flex flex-row justify-between items-center h-12 w-full my-auto">
+    <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
       <UserWelcome
         lastMonthsResult={lastMonthsResult}
       />

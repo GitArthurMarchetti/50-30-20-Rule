@@ -18,6 +18,7 @@ import {
 import { TransactionType } from "@/app/generated/prisma";
 
 // Internal - Services
+import { dayToDate } from "@/app/lib/months";
 import { ApiError } from "@/app/lib/client/api-client";
 import { getCsrfToken } from "@/app/lib/client/csrf-client";
 import { categoryService, Category } from "@/app/lib/client/category-service";
@@ -31,7 +32,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
 
 // ============================================================================
@@ -123,7 +123,7 @@ function PendingTransactionRow({
     }
 
     if (editDate !== new Date(transaction.date).toISOString().split("T")[0]) {
-      updates.date = new Date(editDate + "T00:00:00").toISOString();
+      updates.date = dayToDate(editDate).toISOString();
     }
 
     if (editType !== transaction.type) {
@@ -170,7 +170,7 @@ function PendingTransactionRow({
 
   return (
     <div className="p-3 mb-2 text-sm card-transaction rounded transition-all duration-200 hover:shadow-sm relative">
-      <div className="flex items-start gap-4">
+      <div className="flex flex-wrap items-start gap-4">
         {/* Checkbox */}
         <input
           type="checkbox"
@@ -181,7 +181,7 @@ function PendingTransactionRow({
         />
 
         {/* Left side - Transaction info */}
-        <div className="flex-1 space-y-2 pr-2">
+        <div className="min-w-0 flex-1 basis-48 space-y-2">
           <div className="flex items-center gap-2">
             <h4 className="font-medium text-sm">{transaction.description}</h4>
             {transaction.isDuplicate && (
@@ -192,12 +192,12 @@ function PendingTransactionRow({
             )}
           </div>
 
-          <div className="flex items-center gap-4 text-xs text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
             <span className="font-medium text-foreground">
               {formatCurrency(transaction.amount)}
             </span>
             <span>
-              {new Date(transaction.date).toLocaleDateString()}
+              {new Date(transaction.date).toLocaleDateString("en-CA", { timeZone: "UTC" })}
             </span>
             <span className="capitalize">{transaction.type.toLowerCase()}</span>
             {transaction.category && (
@@ -330,7 +330,7 @@ function PendingTransactionRow({
         </div>
 
         {/* Right side - Actions (Fixed to right edge) */}
-        <div className="flex items-center gap-2 flex-shrink-0">
+        <div className="ml-auto flex shrink-0 items-center gap-2">
           <button
             type="button"
             onClick={() => setIsEditing(!isEditing)}
@@ -825,11 +825,9 @@ export default function PendingTransactionsManager({
         <DialogHeader className="flex-shrink-0">
           <div className="flex items-center justify-between">
             <div>
-              <DialogTitle>Pending Transactions Manager</DialogTitle>
+              <DialogTitle className="mb-2">Pending transactions</DialogTitle>
               <DialogDescription>
-                Review and approve imported CSV transactions (Staging Area). 
-                These are transactions from your import file that haven&apos;t been committed yet.
-                Edit details before committing to your account.
+                Check each imported transaction, then approve it to add it to your month.
               </DialogDescription>
             </div>
             {pendingTransactions.length > 0 && (
@@ -867,7 +865,7 @@ export default function PendingTransactionsManager({
         )}
 
         {/* Content - Scrollable Area */}
-        <ScrollArea className="flex-1 min-h-0 overflow-hidden">
+        <div className="min-h-0 flex-1 overflow-y-auto">
           <div className="pr-4">
             {isLoading ? (
               <div className="space-y-3">
@@ -908,7 +906,7 @@ export default function PendingTransactionsManager({
               </div>
             )}
           </div>
-        </ScrollArea>
+        </div>
 
         {/* Footer */}
         <div className="flex-shrink-0 flex flex-col gap-3 pt-4 border-t">

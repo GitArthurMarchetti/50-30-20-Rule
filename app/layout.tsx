@@ -16,11 +16,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "The Golden Rule",
-  description: "something just for me.",
-  icons: {
-    icon: '/icon.png',
-  },
+  title: "Gold Rule",
+  description: "Personal finance with the 50/30/20 rule: needs, wants and savings.",
 };
 
 export default function RootLayout({

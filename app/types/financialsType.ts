@@ -20,6 +20,5 @@ export interface FinancialStatementRowProps {
     label: string;
     amount: string;
     percentage: string;
-    isTotal?: boolean; 
     isBad: boolean;
 }

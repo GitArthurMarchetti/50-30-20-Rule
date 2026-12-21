@@ -16,11 +16,15 @@ model User {
   email                  String   @unique
   password_hash          String
   previous_month_balance Decimal? @db.Decimal(10, 2)
+  capture_key_hash       String?  @unique
+  time_zone              String?
+  last_capture_at        DateTime?
 
   transactions        Transaction[]
   pendingTransactions PendingTransaction[]
   summaries           MonthlySummary[]
   categories          Category[]
+  stores              Store[]
 
   @@map("users")
 }
@@ -45,6 +49,7 @@ model Category {
 
   transactions        Transaction[]
   pendingTransactions PendingTransaction[]
+  stores              Store[]
 
   @@unique([userId, name, type])
   @@map("categories")
@@ -63,8 +68,32 @@ model Transaction {
   
   category   Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
 
+  // Only set on purchases sent by the phone
+  storeKey    String?
+  storeName   String?
+  capturedAt  DateTime?
+  needsReview Boolean   @default(false)
+
   @@unique([id, userId]) 
+  @@index([userId, storeKey])
   @@map("transactions")
+}
+
+/// The category the user chose for a store, reused for its next purchases.
+model Store {
+  id   Int    @id @default(autoincrement())
+  key  String
+  name String
+  type TransactionType
+
+  userId Int
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  categoryId Int?
+  category   Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, key])
+  @@map("stores")
 }
 
 model PendingTransaction {

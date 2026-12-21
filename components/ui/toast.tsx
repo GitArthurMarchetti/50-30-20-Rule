@@ -42,7 +42,7 @@ export function Toast({ id, title, description, duration = 3000, onClose }: Toas
   return (
     <div
       className={cn(
-        "pointer-events-auto w-full max-w-sm overflow-hidden transaction-background rounded-md border border-green-500/30 shadow-xl backdrop-blur-sm transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]",
+        "pointer-events-auto w-full max-w-sm overflow-hidden rounded-2xl bg-[#24282e] shadow-xl transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]",
         isVisible ? "translate-y-0 opacity-100 scale-100" : "-translate-y-20 opacity-0 scale-95"
       )}
     >

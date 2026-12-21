@@ -61,7 +61,6 @@ export default function TransactionImportButton({
   const [open, setOpen] = useState(false);
   const [managerOpen, setManagerOpen] = useState(false);
   const [pendingCount, setPendingCount] = useState(0);
-  const [isLoadingCount, setIsLoadingCount] = useState(true);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
@@ -75,15 +74,12 @@ export default function TransactionImportButton({
   // --------------------------------------------------------------------------
   useEffect(() => {
     const fetchPendingCount = async () => {
-      setIsLoadingCount(true);
       try {
         const pending = await pendingTransactionService.getAll();
         setPendingCount(pending.length);
       } catch {
         // Silently fail - button will show default state
         setPendingCount(0);
-      } finally {
-        setIsLoadingCount(false);
       }
     };
 
@@ -263,14 +259,6 @@ export default function TransactionImportButton({
     }
   };
 
-  const handleImportClick = () => {
-    setOpen(true);
-  };
-
-  const handlePendingClick = () => {
-    setManagerOpen(true);
-  };
-
   const handleManagerClose = async () => {
     setManagerOpen(false);
     // Refresh count after manager closes
@@ -282,34 +270,22 @@ export default function TransactionImportButton({
   // --------------------------------------------------------------------------
   return (
     <>
-      <div className="flex items-center gap-2">
-        {/* Import File Button - Always visible */}
-        <button
-          className="simple-button-style flex items-center gap-2"
-          type="button"
-          onClick={handleImportClick}
-          disabled={isLoadingCount}
-        >
+      <button type="button" onClick={() => setOpen(true)} className={`nav-item ${pendingCount > 0 ? "xl:gap-4" : ""}`}>
+        <span className="relative">
           <Upload size={20} />
-          <span className="text-sm">Import File</span>
-        </button>
-
-        {/* Pending Transactions Button - Only visible when count > 0 */}
-        {!isLoadingCount && pendingCount > 0 && (
-          <button
-            className="simple-button-style flex items-center gap-2"
-            type="button"
-            onClick={handlePendingClick}
-          >
-            <FileText size={20} />
-            <span className="text-sm">Pending ({pendingCount})</span>
-          </button>
-        )}
-      </div>
+          {pendingCount > 0 && (
+            <span className="absolute -right-2.5 -top-1.5 min-w-4 rounded-full bg-[var(--needs-title-color)] px-1 text-center text-[0.6875rem] font-semibold leading-4 text-black">
+              {pendingCount}
+              <span className="sr-only"> pending</span>
+            </span>
+          )}
+        </span>
+        Import
+      </button>
 
       {/* Upload Dialog */}
       <Dialog open={open} onOpenChange={handleDialogOpenChange}>
-      <DialogContent className="sm:max-w-[500px] border-none">
+      <DialogContent >
         <DialogHeader>
           <DialogTitle>Import Transactions</DialogTitle>
           <DialogDescription>
@@ -318,7 +294,21 @@ export default function TransactionImportButton({
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        {pendingCount > 0 && (
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(false);
+              setManagerOpen(true);
+            }}
+            className="button-soft justify-between"
+          >
+            Review pending transactions
+            <span className="text-gray-400">{pendingCount}</span>
+          </button>
+        )}
+
+        <form onSubmit={handleSubmit} className="min-w-0 space-y-4">
           {/* File Input */}
           <div className="space-y-2">
             <label
@@ -335,7 +325,7 @@ export default function TransactionImportButton({
                 accept=".csv,.json"
                 onChange={handleFileSelect}
                 disabled={isUploading}
-                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                className="field py-2.5 text-sm file:mr-3 file:bg-transparent file:font-medium"
               />
             </div>
           </div>
@@ -431,14 +421,14 @@ export default function TransactionImportButton({
               type="button"
               onClick={() => setOpen(false)}
               disabled={isUploading}
-              className="inline-flex h-10 items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium ring-offset-background transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50"
+              className="button-soft"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={!selectedFile || isUploading || success}
-              className="inline-flex h-10 items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground ring-offset-background transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50"
+              className="button-primary flex-1"
             >
               {isUploading ? "Uploading..." : success ? "Success!" : "Upload"}
             </button>

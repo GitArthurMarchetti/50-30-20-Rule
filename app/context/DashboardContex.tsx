@@ -90,6 +90,7 @@ export const DashboardProvider = ({ children }: { children: ReactNode }) => {
   const handleYearChange = useCallback((year: number) => {
     setSelectedDate(currentDate => {
       const newDate = new Date(currentDate);
+      newDate.setDate(1);
       newDate.setFullYear(year);
       return newDate;
     });

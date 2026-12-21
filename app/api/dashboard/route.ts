@@ -3,10 +3,11 @@ import { SessionUser } from "@/app/lib/auth-server";
 import { AuthenticatedHandler, RouteContext, withAuth } from "@/app/lib/auth-helpers";
 import { badRequestResponse } from "@/app/lib/errors/responses";
 import { formatCurrency } from "@/app/lib/formatters";
-import { getOrCreateMonthlySummary } from "@/app/lib/services/summary-service";
+import { getBalanceBefore } from "@/app/lib/services/summary-service";
 import { Decimal } from "@prisma/client/runtime/library";
 import { NextRequest, NextResponse } from "next/server";
 import { TransactionItem, DashboardData } from "@/app/types/dashboardTypes";
+import { startOfNextMonth } from "@/app/lib/months";
 import { isValidMonthFormat } from "@/app/lib/validators";
 import { getTransactionAggregationsByType, getTransactionsForList } from "@/app/lib/db/query-helpers";
 import { logInfo } from "@/app/lib/logger"; 
@@ -39,7 +40,7 @@ const calculateCategoryData = (
   return {
     title: type.charAt(0) + type.slice(1).toLowerCase(),
     type,
-    actualPercentage: `${actualPercentage.toFixed(2)}%`.replace(".", ","),
+    actualPercentage: `${actualPercentage.toFixed(2)}%`,
     maxPercentage: `${targetPercentage}%`,
     actualAmount: formatCurrency(actualAmountSpent),
     maxAmount: formatCurrency(maxAmount),
@@ -80,21 +81,14 @@ const getHandler: AuthenticatedHandler<Record<string, never>> = async (
     return badRequestResponse("Invalid month format. Year and month must be valid numbers");
   } 
 
-  const firstDayOfPreviousMonth = new Date(year, monthIndex - 2, 1);
-  const previousMonthSummary = await getOrCreateMonthlySummary(
-    session.userId,
-    firstDayOfPreviousMonth
-  );
-  const lastMonthsResultValue = previousMonthSummary.final_balance;
-
-  const firstDayOfCurrentMonth = new Date(year, monthIndex - 1, 1);
-  const lastDayOfCurrentMonth = new Date(year, monthIndex, 0, 23, 59, 59);
+  const month = new Date(Date.UTC(year, monthIndex - 1, 1));
+  const lastMonthsResultValue = await getBalanceBefore(session.userId, month);
 
   // OTIMIZAÇÃO: Use SQL aggregation instead of fetching all transactions and filtering in JavaScript
   // This reduces data transfer and processes in the database (O(1) vs O(n))
   const dateRange = {
-    gte: firstDayOfCurrentMonth,
-    lte: lastDayOfCurrentMonth,
+    gte: month,
+    lte: new Date(startOfNextMonth(month).getTime() - 1),
   };
 
   // OTIMIZAÇÃO: Use optimized query helper for aggregations

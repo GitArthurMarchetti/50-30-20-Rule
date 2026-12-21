@@ -35,7 +35,7 @@ import { prisma } from '../prisma/db';
 import { Decimal } from '@prisma/client/runtime/library';
 import { TransactionType } from '../app/generated/prisma';
 import { getTransactionAggregationsByType } from '../app/lib/db/query-helpers';
-import { updateMonthlySummaryIncrementalWithTx } from '../app/lib/services/summary-service';
+import { refreshMonthlySummaries } from '../app/lib/services/summary-service';
 
 // ============================================================================
 // TYPES
@@ -454,7 +454,7 @@ async function testMonthlySummaryUpdate(): Promise<TestResult> {
   
   try {
     const testDate = new Date('2026-01-15');
-    const firstDayOfMonth = new Date(testDate.getFullYear(), testDate.getMonth(), 1);
+    const firstDayOfMonth = new Date(Date.UTC(testDate.getUTCFullYear(), testDate.getUTCMonth(), 1));
 
     // Create transactions following 50/30/10/10 rule
     const income = 1000;
@@ -485,16 +485,7 @@ async function testMonthlySummaryUpdate(): Promise<TestResult> {
           },
         });
 
-        // Update summary incrementally
-        await updateMonthlySummaryIncrementalWithTx(
-          prismaTx,
-          userId,
-          testDate,
-          {
-            type: tx.type,
-            newAmount: new Decimal(tx.amount),
-          }
-        );
+        await refreshMonthlySummaries(prismaTx, userId, testDate);
       });
     }
 

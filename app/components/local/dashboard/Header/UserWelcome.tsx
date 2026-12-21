@@ -19,10 +19,10 @@ export default function UserWelcome({
     const formattedResult = formatCurrency(lastMonthsResult)
 
     return (
-        <div className="flex flex-row items-center h-full gap-4">
+        <div className="flex items-center gap-4">
             <Sheet>
-                <SheetTrigger className="h-full w-auto cursor-pointer transition-opacity hover:opacity-80">
-                    <FaUserCircle className="h-full w-auto simple-button-style" />
+                <SheetTrigger aria-label="Open account menu" className="cursor-pointer transition-opacity hover:opacity-80">
+                    <FaUserCircle className="size-11 simple-button-style" />
                 </SheetTrigger>
 
                 <SheetContent side="left" className="border-none secondary-background">
@@ -30,11 +30,11 @@ export default function UserWelcome({
                 </SheetContent>
             </Sheet>
 
-            <div className="card-transaction flex items-center gap-2 px-4 py-2">
+            <div className="transaction-background flex items-center gap-2 rounded-md px-4 py-2">
                 <span className="text-sm secondary-text">
-                    Last month&apos;s result:
+                    Previous balance
                 </span>
-                <span className="font-bold text-income">
+                <span className={`font-bold ${lastMonthsResult < 0 ? "text-expense" : "text-income"}`}>
                     {formattedResult}
                 </span>
             </div>

@@ -28,7 +28,7 @@ import { AuthenticatedHandler, RouteContext, withAuth } from "@/app/lib/auth-hel
 
 // Internal - Services
 import { prisma } from "@/prisma/db";
-import { updateMonthlySummaryIncrementalWithTx } from "@/app/lib/services/summary-service";
+import { refreshMonthlySummaries } from "@/app/lib/services/summary-service";
 
 // Internal - Utilities
 import { badRequestResponse, notFoundResponse } from "@/app/lib/errors/responses";
@@ -164,7 +164,7 @@ import { TransactionType, Prisma } from "@/app/generated/prisma";
 import { prisma } from "@/prisma/db";
 
 // Internal - Utilities
-import { getTransactionTypeConfig } from "./transaction-type-config";
+import { startOfMonth } from "@/app/lib/months";
 
 // ============================================================================
 // TYPES

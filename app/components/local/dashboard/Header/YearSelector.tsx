@@ -32,7 +32,7 @@ export default function YearSelector({ selectedDate, onYearChange }: YearSelecto
 
     return (
         <Select value={currentYearValue} onValueChange={handleYearChange}>
-            <SelectTrigger className="w-[180px] border-none transaction-background cursor-pointer">
+            <SelectTrigger aria-label="Year" className="min-w-0 flex-1 border-none transaction-background cursor-pointer">
                 <SelectValue placeholder="Select a year" />
             </SelectTrigger>
             <SelectContent>

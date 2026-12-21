@@ -14,7 +14,7 @@ import {
 
 // Internal - Services
 import { prisma } from "@/prisma/db";
-import { updateMonthlySummaryIncrementalWithTx } from "@/app/lib/services/summary-service";
+import { refreshMonthlySummaries } from "@/app/lib/services/summary-service";
 
 // Internal - Utilities
 import {
@@ -200,15 +200,7 @@ const postHandler: AuthenticatedHandler<RouteParams> = async (
 
           // 2. Update MonthlySummary (atomic within same transaction)
           // WHY: MonthlySummary is source of truth - must stay in sync with Transactions
-          await updateMonthlySummaryIncrementalWithTx(
-            transaction,
-            session.userId,
-            pendingTransaction.date,
-            {
-              type: pendingTransaction.type,
-              newAmount: pendingTransaction.amount,
-            }
-          );
+          await refreshMonthlySummaries(transaction, session.userId, pendingTransaction.date);
 
           // 3. Delete PendingTransaction
           // WHY: Clean up after successful commit to prevent database bloat

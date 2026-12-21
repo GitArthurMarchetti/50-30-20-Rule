@@ -5,7 +5,6 @@
 // ============================================================================
 // External
 import { useState, useEffect, useMemo, useCallback } from "react";
-import dynamic from "next/dynamic";
 
 // Internal - Context & Services
 import { DashboardProvider, useDashboard } from "./context/DashboardContex";
@@ -15,37 +14,12 @@ import { categoryService } from "./lib/client/category-service";
 import DashboardLayout from "./layout/DashboardLayout";
 import FinancialCategoryCard from "./components/local/dashboard/Header/financials/FinancialCategoryCard";
 import FinancialEntryRow from "./components/local/dashboard/Header/financials/FinancialEntryRow";
+import DashboardHeader from "./components/local/dashboard/Header/DashboardHeader";
+import DashboardSkeleton, { DashboardHeaderSkeleton } from "./components/local/dashboard/Header/DashboardSkeleton";
+import FinancialStatementSkeleton from "./components/local/dashboard/Header/financials/FinancialStatementSkeleton";
 import MonthSelector from "./components/local/dashboard/Header/MonthSelector";
-import MobileBudgetViewer from "./components/local/dashboard/MobileBudgetViewer";
-
-// ============================================================================
-// LAZY LOADED COMPONENTS (Code Splitting)
-// ============================================================================
-const Sidebar = dynamic(
-  () => import("./components/local/dashboard/Header/Sidebar"),
-  {
-    loading: () => (
-      <div className="flex flex-col h-full">
-        <div className="animate-pulse bg-gray-700 h-20 w-full" />
-      </div>
-    ),
-  }
-);
-
-const DashboardHeader = dynamic(
-  () => import("./components/local/dashboard/Header/DashboardHeader")
-);
-
-const DashboardSkeleton = dynamic(
-  () => import("./components/local/dashboard/Header/DashboardSkeleton")
-);
-
-const FinancialStatementSkeleton = dynamic(
-  () =>
-    import(
-      "./components/local/dashboard/Header/financials/FinancialStatementSkeleton"
-    )
-);
+import Sidebar from "./components/local/dashboard/Header/Sidebar";
+import type { FinancialCategory } from "./types/dashboardTypes";
 
 // ============================================================================
 // COMPONENT
@@ -55,7 +29,6 @@ function DashboardContent() {
   // State & Context
   // --------------------------------------------------------------------------
   const {
-    isLoading,
     isRefreshing,
     error,
     data,
@@ -117,135 +90,87 @@ function DashboardContent() {
   // --------------------------------------------------------------------------
   // Early Returns
   // --------------------------------------------------------------------------
-  if ((isLoading && !data) || isCategoryLoading) {
+  if (error) {
     return (
-      <>
-        <div className="mobile-only w-full h-full flex items-center justify-center">
-          <div className="animate-pulse text-muted-foreground">Loading...</div>
-        </div>
-        <div className="desktop-only w-full h-full">
-          <DashboardLayout
-            sidebar={
-              <div className="flex flex-col h-full">
-                <MonthSelector
-                  selectedDate={selectedDate}
-                  onMonthChange={() => {}}
-                  onYearChange={() => {}}
-                />
-                <FinancialStatementSkeleton />
-              </div>
-            }
-          >
-            <DashboardSkeleton />
-          </DashboardLayout>
-        </div>
-      </>
+      <div role="alert" className="flex min-h-dvh flex-col items-center justify-center gap-4 p-6 text-center">
+        <p className="text-expense">{error}</p>
+        <button type="button" onClick={handleRefetch} className="transaction-background cursor-pointer rounded-md px-4 py-2 text-sm">
+          Try again
+        </button>
+      </div>
     );
   }
 
-  if (!data) {
-    return null;
-  }
-
-  if (error) {
+  if (!data || isCategoryLoading) {
     return (
-      <p className="text-red-500 text-center mt-10">Error: {error}</p>
+      <DashboardLayout
+        header={<DashboardHeaderSkeleton />}
+        sidebar={
+          <>
+            <MonthSelector
+              selectedDate={selectedDate}
+              onMonthChange={handleMonthChange}
+              onYearChange={handleYearChange}
+            />
+            <FinancialStatementSkeleton />
+          </>
+        }
+      >
+        <DashboardSkeleton />
+      </DashboardLayout>
     );
   }
 
   // --------------------------------------------------------------------------
   // Render
   // --------------------------------------------------------------------------
+  const renderCard = (category: FinancialCategory) => (
+    <FinancialCategoryCard
+      key={category.type}
+      {...category}
+      categoryType={category.type}
+      onTransactionAdded={handleRefetch}
+      selectedDate={selectedDate}
+      isRefreshing={isRefreshing}
+    >
+      {category.items.map((item) => (
+        <FinancialEntryRow
+          key={item.id}
+          id={item.id}
+          label={item.description}
+          amount={item.amount}
+          categoryTitle={category.title}
+          onDelete={handleDeleteTransaction}
+          isDeleting={deletingIds.includes(item.id)}
+          date={item.date}
+          type={item.type}
+          categoryId={item.categoryId}
+          categoryMap={categoryMap}
+        />
+      ))}
+    </FinancialCategoryCard>
+  );
 
   return (
-    <>
-      {/* Mobile View - Visible on screens smaller than 1400px */}
-      <div className="mobile-only w-full h-full">
-        <MobileBudgetViewer data={data} />
-      </div>
-
-      {/* Desktop View - Only visible on screens 1400px and above */}
-      <div className="desktop-only w-full h-full">
-        <DashboardLayout
-          sidebar={
-            <Sidebar
-              selectedDate={selectedDate}
-              onMonthChange={handleMonthChange}
-              onYearChange={handleYearChange}
-              financialStatement={data.financialStatement}
-              isRefreshing={isRefreshing}
-            />
-          }
-        >
-          <DashboardHeader
-            lastMonthsResult={data.lastMonthsResult}
-            selectedDate={selectedDate}
-          />
-
-          <section className="h-8/9 w-full mt-auto flex flex-row justify-evenly gap-4">
-        {/* Main Categories */}
-        {mainCategories.map((category) => (
-          <div key={category.title} className="w-1/5 h-full">
-            <FinancialCategoryCard
-              {...category}
-              categoryType={category.type}
-              onTransactionAdded={handleRefetch}
-              selectedDate={selectedDate}
-              isRefreshing={isRefreshing}
-            >
-              {category.items.map((item) => (
-                <FinancialEntryRow
-                  key={item.id}
-                  id={item.id}
-                  label={item.description}
-                  amount={item.amount}
-                  categoryTitle={category.title}
-                  onDelete={handleDeleteTransaction}
-                  isDeleting={deletingIds.includes(item.id)}
-                  date={item.date}
-                  type={item.type}
-                  categoryId={item.categoryId}
-                  categoryMap={categoryMap}
-                />
-              ))}
-            </FinancialCategoryCard>
-          </div>
-        ))}
-
-        {/* Split Categories (Reserves & Investments) */}
-        <div className="w-1/5 h-full flex flex-col justify-between">
-          {splitCategories.map((category) => (
-            <div key={category.title} className="h-[48%] w-full">
-              <FinancialCategoryCard
-                {...category}
-                categoryType={category.type}
-                onTransactionAdded={handleRefetch}
-                selectedDate={selectedDate}
-                isRefreshing={isRefreshing}
-              >
-                {category.items.map((item) => (
-                  <FinancialEntryRow
-                    key={item.id}
-                    id={item.id}
-                    label={item.description}
-                    amount={item.amount}
-                    categoryTitle={category.title}
-                    onDelete={handleDeleteTransaction}
-                    isDeleting={deletingIds.includes(item.id)}
-                    date={item.date}
-                    type={item.type}
-                    categoryId={item.categoryId}
-                    categoryMap={categoryMap}
-                  />
-                ))}
-              </FinancialCategoryCard>
-            </div>
-          ))}
+    <DashboardLayout
+      header={<DashboardHeader lastMonthsResult={data.lastMonthsResult} selectedDate={selectedDate} />}
+      sidebar={
+        <Sidebar
+          selectedDate={selectedDate}
+          onMonthChange={handleMonthChange}
+          onYearChange={handleYearChange}
+          financialStatement={data.financialStatement}
+          isRefreshing={isRefreshing}
+        />
+      }
+    >
+      <section className="grid gap-4 sm:grid-cols-2 xl:h-full xl:grid-cols-4">
+        {mainCategories.map(renderCard)}
+        <div className="contents xl:grid xl:min-h-0 xl:grid-rows-2 xl:gap-4">
+          {splitCategories.map(renderCard)}
         </div>
       </section>
-        </DashboardLayout>
-      </div>
-    </>
+    </DashboardLayout>
   );
 }
 

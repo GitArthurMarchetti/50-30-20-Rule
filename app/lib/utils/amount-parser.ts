@@ -1,53 +1,31 @@
 /**
- * Amount parsing utilities
- * WHY: Extracted from CSV parsing to handle various currency formats consistently
- * Supports different decimal separators (comma vs dot) and thousands separators
+ * Parses an amount written in any common format, keeping its sign:
+ * "1,234.56", "1.234,56", "R$ 12,50", "-20.00" and "(20.00)".
  */
+export function parseAmountString(text: string): number | null {
+  const cleaned = text.replace(/[^\d.,()-]/g, "");
+  const digits = cleaned.replace(/[()-]/g, "");
+  if (!/\d/.test(digits)) return null;
 
-/**
- * Parse amount string to number, handling various formats
- * WHY: Bank CSVs use different formats (1,234.56 vs 1.234,56 vs 1,23)
- * This function normalizes all formats to a standard number
- * 
- * @param amountStr - Amount as string (may include currency symbols, commas, dots)
- * @returns Parsed number or null if invalid
- */
-export function parseAmountString(amountStr: string): number | null {
-  // Remove quotes and whitespace
-  let normalized = amountStr.replace(/^["']|["']$/g, "").trim();
-  
-  if (!normalized) {
-    return null;
-  }
-  
-  // Remove currency symbols, keep digits, dots, commas, and minus sign
-  normalized = normalized.replace(/[^\d.,-]/g, "");
-  
-  // Handle different decimal separators
-  const hasComma = normalized.includes(",");
-  const hasDot = normalized.includes(".");
-  
-  if (hasComma && hasDot) {
-    // Both present: assume comma is thousands, dot is decimal (e.g., "1,234.56")
-    normalized = normalized.replace(/,/g, "");
-  } else if (hasComma && !hasDot) {
-    // Only comma: check if it's likely decimal (2 digits after) or thousands (3 digits after)
-    const parts = normalized.split(",");
-    if (parts.length === 2 && parts[1].length <= 2) {
-      // Likely decimal separator (e.g., "1,23")
-      normalized = normalized.replace(",", ".");
-    } else {
-      // Likely thousands separator, remove it
-      normalized = normalized.replace(/,/g, "");
-    }
-  }
-  
-  const parsed = parseFloat(normalized);
-  
-  if (isNaN(parsed)) {
-    return null;
-  }
-  
-  // Return absolute value (our system uses positive amounts)
-  return Math.abs(parsed);
+  const isNegative = cleaned.includes("-") || /^\(.*\)$/.test(cleaned);
+  const decimalIndex = findDecimalSeparator(digits);
+  const whole = (decimalIndex === -1 ? digits : digits.slice(0, decimalIndex)).replace(/[.,]/g, "");
+  const cents = decimalIndex === -1 ? "" : digits.slice(decimalIndex + 1);
+
+  const amount = Number(`${whole || "0"}.${cents || "0"}`);
+  if (!Number.isFinite(amount)) return null;
+  return isNegative && amount !== 0 ? -amount : amount;
+}
+
+// With both separators, the last one marks the decimals. With only one kind, three digits after it
+// (or more than one of it) means thousands: money never has three decimal places.
+function findDecimalSeparator(digits: string): number {
+  const lastDot = digits.lastIndexOf(".");
+  const lastComma = digits.lastIndexOf(",");
+  if (lastDot !== -1 && lastComma !== -1) return Math.max(lastDot, lastComma);
+
+  const last = Math.max(lastDot, lastComma);
+  if (last === -1) return -1;
+  const isRepeated = digits.indexOf(digits[last]) !== last;
+  return isRepeated || digits.length - last - 1 === 3 ? -1 : last;
 }

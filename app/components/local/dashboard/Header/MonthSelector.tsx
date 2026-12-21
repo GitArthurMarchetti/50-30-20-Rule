@@ -38,13 +38,13 @@ const MonthSelector = memo(function MonthSelector({ selectedDate, onMonthChange,
     const currentMonthValue = useMemo(() => String(selectedDate.getMonth()), [selectedDate]);
 
     return (
-        <header className="flex h-20 w-auto items-center justify-end p-4 gap-2">
+        <header className="flex items-center gap-2">
             <YearSelector
                 selectedDate={selectedDate}
                 onYearChange={onYearChange}
             />
             <Select value={currentMonthValue} onValueChange={handleMonthChange}>
-                <SelectTrigger className="w-[180px] border-none     transaction-background cursor-pointer">
+                <SelectTrigger aria-label="Month" className="min-w-0 flex-1 border-none transaction-background cursor-pointer">
                     <SelectValue placeholder="Select a month" />
                 </SelectTrigger>
                 <SelectContent >

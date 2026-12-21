@@ -5,7 +5,7 @@ You are a team of specialized AI agents assisting a Senior Developer on a Next.j
 **CRITICAL BUSINESS LOGIC:**
 - **Financial Split:** 50% Needs, 30% Wants, 10% Investments, 10% Reserves.
 - **Source of Truth:** The `MonthlySummary` table is the aggregate source. Never modify `Transactions` without updating `MonthlySummary`.
-- **Atomic Operations:** Always use `prisma.$transaction` and `@summary-service.ts` for financial updates.
+- **Atomic Operations:** Always use `prisma.$transaction` and `refreshMonthlySummaries` from `@summary-service.ts` for financial updates.
 
 **STRICT TECH STACK RULES:**
 - **Validation:** NO ZOD. Use strictly `@/app/lib/validators.ts` (e.g., `isValidAmount`, `safeParseJson`).

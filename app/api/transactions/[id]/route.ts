@@ -3,7 +3,6 @@
 // ============================================================================
 // External
 import { NextRequest, NextResponse } from "next/server";
-import { Decimal } from "@prisma/client/runtime/library";
 
 // Internal - Types
 import { TransactionType } from "@/app/generated/prisma";
@@ -16,7 +15,7 @@ import {
 
 // Internal - Services
 import { prisma } from "@/prisma/db";
-import { updateMonthlySummaryIncrementalWithTx } from "@/app/lib/services/summary-service";
+import { refreshMonthlySummaries } from "@/app/lib/services/summary-service";
 
 // Internal - Utilities
 import {
@@ -124,16 +123,7 @@ const deleteHandler: AuthenticatedHandler<RouteParams> = async (
         },
       });
 
-      // Update summary within same transaction
-      await updateMonthlySummaryIncrementalWithTx(
-        tx,
-        session.userId,
-        transactionToDelete.date,
-        {
-          type: transactionToDelete.type,
-          oldAmount: transactionToDelete.amount,
-        }
-      );
+      await refreshMonthlySummaries(tx, session.userId, transactionToDelete.date);
     });
 
     // ------------------------------------------------------------------------
@@ -323,70 +313,7 @@ const putHandler: AuthenticatedHandler<RouteParams> = async (
         },
       });
 
-      // OPTIMIZATION: Incremental update O(1) instead of recalculating everything O(n)
-      // If the month changed, update both months
-      const oldMonth = existingTransaction.date;
-      const newMonth = transaction.date;
-      const monthChanged = 
-        oldMonth.getFullYear() !== newMonth.getFullYear() ||
-        oldMonth.getMonth() !== newMonth.getMonth();
-      
-      const typeChanged = existingTransaction.type !== transactionType;
-
-      if (monthChanged) {
-        // Remove from old month (old type)
-        await updateMonthlySummaryIncrementalWithTx(
-          tx,
-          session.userId,
-          oldMonth,
-          {
-            type: existingTransaction.type,
-            oldAmount: existingTransaction.amount,
-          }
-        );
-        // Add to new month (new type)
-        await updateMonthlySummaryIncrementalWithTx(
-          tx,
-          session.userId,
-          newMonth,
-          {
-            type: transactionType,
-            newAmount: new Decimal(amount),
-          }
-        );
-      } else if (typeChanged) {
-        // Same month, but type changed - remove from old type and add to new type
-        await updateMonthlySummaryIncrementalWithTx(
-          tx,
-          session.userId,
-          transactionDate,
-          {
-            type: existingTransaction.type,
-            oldAmount: existingTransaction.amount, // Remove from old type
-          }
-        );
-        await updateMonthlySummaryIncrementalWithTx(
-          tx,
-          session.userId,
-          transactionDate,
-          {
-            type: transactionType,
-            newAmount: new Decimal(amount), // Add to new type
-          }
-        );
-      } else {
-        // Same month, same type - only update value difference
-        await updateMonthlySummaryIncrementalWithTx(
-          tx,
-          session.userId,
-          transactionDate,
-          {
-            type: transactionType,
-            oldAmount: existingTransaction.amount, // Remove old value
-            newAmount: new Decimal(amount), // Add new value
-          }
-        );
-      }
+      await refreshMonthlySummaries(tx, session.userId, existingTransaction.date, transactionDate);
 
       return transaction;
     });

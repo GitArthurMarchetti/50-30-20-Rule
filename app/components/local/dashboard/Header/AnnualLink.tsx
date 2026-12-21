@@ -26,7 +26,7 @@ export default function AnnualLink({ selectedDate }: AnnualLinkProps) {
       aria-label="View annual summary"
     >
       <span className="text-sm font-medium text-foreground">
-        Annual Database
+        Annual summary
       </span>
       <FaBookOpen className="h-5 w-5 text-foreground/80" />
     </button>

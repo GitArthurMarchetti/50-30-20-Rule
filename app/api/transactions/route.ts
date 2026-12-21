@@ -1,12 +1,11 @@
 import { SessionUser } from "@/app/lib/auth-server";
 import { AuthenticatedHandler, RouteContext, withAuth } from "@/app/lib/auth-helpers";
 import { badRequestResponse, notFoundResponse, internalErrorResponse } from "@/app/lib/errors/responses";
-import { updateMonthlySummaryIncrementalWithTx } from "@/app/lib/services/summary-service";
+import { refreshMonthlySummaries } from "@/app/lib/services/summary-service";
 import { prisma } from "@/prisma/db";
 import { NextRequest, NextResponse } from "next/server";
 import { safeParseJson, isValidTransactionType, isValidAmount, parseAndValidateDate, isCategoryTypeCompatible, sanitizeDescription } from "@/app/lib/validators";
 import { TransactionType } from "@/app/generated/prisma";
-import { Decimal } from "@prisma/client/runtime/library";
 import { logSuccess, logError } from "@/app/lib/logger";
 
 const postHandler: AuthenticatedHandler<Record<string, never>> = async (
@@ -90,17 +89,7 @@ const postHandler: AuthenticatedHandler<Record<string, never>> = async (
         },
       });
 
-      // Update summary within the same transaction
-      // Import function that accepts transaction as parameter
-      await updateMonthlySummaryIncrementalWithTx(
-        tx,
-        session.userId,
-        transactionDate,
-        {
-          type: transactionType,
-          newAmount: new Decimal(amount),
-        }
-      );
+      await refreshMonthlySummaries(tx, session.userId, transactionDate);
 
       return transaction;
     });

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/prisma/db";
-import { hashCaptureKey } from "@/app/lib/capture-key";
+import { readCaptureKey } from "@/app/lib/capture-key";
 import {
   badRequestResponse,
   internalErrorResponse,
@@ -19,12 +19,12 @@ import { safeParseJson, sanitizeDescription } from "@/app/lib/validators";
  * is identified by the user's capture key, which can only add purchases.
  */
 export async function POST(request: NextRequest) {
-  const key = request.headers.get("authorization")?.match(/^Bearer\s+(\S+)$/i)?.[1];
-  if (!key) return unauthorizedResponse("Missing capture key");
+  const keyHash = readCaptureKey(request);
+  if (!keyHash) return unauthorizedResponse("Missing capture key");
 
   try {
     const user = await prisma.user.findUnique({
-      where: { capture_key_hash: hashCaptureKey(key) },
+      where: { capture_key_hash: keyHash },
       select: { id: true, time_zone: true },
     });
     if (!user) return unauthorizedResponse("Invalid capture key");

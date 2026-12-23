@@ -248,7 +248,9 @@ const putHandler: AuthenticatedHandler<RouteParams> = async (
         ? body.amount
         : parseFloat(String(body.amount));
 
-    if (!isValidAmount(amount)) {
+    // Money that came back is saved as a negative amount and can stay that way
+    const isReturn = existingTransaction.amount.isNegative() && transactionType !== TransactionType.INCOME;
+    if (!isValidAmount(isReturn ? Math.abs(amount) : amount)) {
       return badRequestResponse("Amount must be a positive number");
     }
 

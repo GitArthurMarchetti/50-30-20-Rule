@@ -7,6 +7,7 @@ import DashboardNav from "./components/local/dashboard/DashboardNav";
 import DashboardSkeleton from "./components/local/dashboard/DashboardSkeleton";
 import MonthPicker from "./components/local/dashboard/MonthPicker";
 import MonthSummary from "./components/local/dashboard/MonthSummary";
+import BankEntriesToReview from "./components/local/modal/BankEntriesToReview";
 import StoresToReview from "./components/local/modal/StoresToReview";
 import TransactionForm from "./components/local/modal/TransactionForm";
 import { DashboardProvider, useDashboard } from "./context/DashboardContex";
@@ -88,6 +89,7 @@ function Dashboard() {
             result={totals.result}
           />
           <StoresToReview categories={categories} />
+          <BankEntriesToReview categories={categories} />
         </div>
         <div className="grid gap-3 xl:min-h-0 xl:grid-cols-4 xl:gap-4">
           <BudgetTiles amounts={amounts} selected={selectedType} onSelect={setSelectedType} />

@@ -25,6 +25,8 @@ model User {
   summaries           MonthlySummary[]
   categories          Category[]
   stores              Store[]
+  bankStatements      BankStatement[]
+  bankEntries         BankEntry[]
 
   @@map("users")
 }
@@ -74,6 +76,8 @@ model Transaction {
   capturedAt  DateTime?
   needsReview Boolean   @default(false)
 
+  bankEntry BankEntry?
+
   @@unique([id, userId]) 
   @@index([userId, storeKey])
   @@map("transactions")
@@ -94,6 +98,45 @@ model Store {
 
   @@unique([userId, key])
   @@map("stores")
+}
+
+/// One "last transactions" email of the bank. The next email is compared with it to find what is new.
+model BankStatement {
+  id         Int      @id @default(autoincrement())
+  account    String
+  receivedAt DateTime
+  movements  String
+  balance    Decimal? @db.Decimal(10, 2)
+
+  userId Int
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  entries BankEntry[]
+
+  @@unique([userId, account, receivedAt])
+  @@map("bank_statements")
+}
+
+/// One movement of the bank account. It stays after its transaction is deleted, so it never comes back.
+model BankEntry {
+  id         Int      @id @default(autoincrement())
+  code       String
+  amount     Decimal  @db.Decimal(10, 2)
+  isIncoming Boolean
+  date       DateTime
+  isPending  Boolean  @default(true)
+
+  statementId Int
+  statement   BankStatement @relation(fields: [statementId], references: [id], onDelete: Cascade)
+
+  transactionId Int?         @unique
+  transaction   Transaction? @relation(fields: [transactionId], references: [id], onDelete: SetNull)
+
+  userId Int
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isPending])
+  @@map("bank_entries")
 }
 
 model PendingTransaction {

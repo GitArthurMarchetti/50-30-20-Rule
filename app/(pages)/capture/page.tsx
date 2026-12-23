@@ -1,46 +1,10 @@
 "use client";
 
-import { ReactNode, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Check, Copy } from "lucide-react";
+import { ArrowLeft, ChevronRight, Landmark } from "lucide-react";
+import { CopyField, Step } from "@/app/components/local/capture/SetupGuide";
 import { captureService, type CaptureStatus } from "@/app/lib/client/capture-service";
-
-function CopyField({ label, value }: { label: string; value: string }) {
-  const [isCopied, setIsCopied] = useState(false);
-
-  const copy = async () => {
-    await navigator.clipboard.writeText(value);
-    setIsCopied(true);
-    setTimeout(() => setIsCopied(false), 2000);
-  };
-
-  return (
-    <div className="mt-3">
-      <p className="mb-1 text-sm text-gray-400">{label}</p>
-      <div className="flex items-center gap-2 rounded-xl bg-[var(--background)] py-1 pl-3 pr-1">
-        <code className="min-w-0 flex-1 break-all py-2 text-sm">{value}</code>
-        <button
-          type="button"
-          onClick={copy}
-          aria-label={`Copy ${label}`}
-          className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-gray-300 transition-colors hover:bg-white/10"
-        >
-          {isCopied ? <Check size={18} className="text-income" /> : <Copy size={18} />}
-        </button>
-      </div>
-      <span role="status" className="sr-only">{isCopied ? "Copied" : ""}</span>
-    </div>
-  );
-}
-
-function Step({ number, title, children }: { number: number; title: string; children: ReactNode }) {
-  return (
-    <li className="secondary-background rounded-2xl p-5">
-      <h2 className="font-semibold">{number}. {title}</h2>
-      <div className="mt-2 leading-relaxed text-gray-300">{children}</div>
-    </li>
-  );
-}
 
 export default function CapturePage() {
   const [status, setStatus] = useState<CaptureStatus>();
@@ -67,19 +31,19 @@ export default function CapturePage() {
   };
 
   const createKey = () => {
-    if (status?.hasKey && !confirm("The current key stops working and the shortcut needs the new one. Continue?")) return;
+    if (status?.hasKey && !confirm("The current key stops working. The shortcut and the bank script need the new one. Continue?")) return;
     run(async () => {
       setKey((await captureService.createKey()).key);
-      setStatus({ hasKey: true, lastCaptureAt: null });
+      setStatus({ hasKey: true, lastCaptureAt: null, lastBankEmailAt: status?.lastBankEmailAt ?? null });
     });
   };
 
   const removeKey = () => {
-    if (!confirm("Purchases stop arriving from your iPhone. Continue?")) return;
+    if (!confirm("Purchases and bank emails stop arriving. Continue?")) return;
     run(async () => {
       await captureService.removeKey();
       setKey("");
-      setStatus({ hasKey: false, lastCaptureAt: null });
+      setStatus({ hasKey: false, lastCaptureAt: null, lastBankEmailAt: status?.lastBankEmailAt ?? null });
     });
   };
 
@@ -157,6 +121,18 @@ export default function CapturePage() {
           <p>New stores wait for you on the dashboard. Choose a category once and Gold Rule remembers it.</p>
         </Step>
       </ol>
+
+      <Link
+        href="/capture/bank"
+        className="secondary-background mt-4 flex items-center gap-4 rounded-2xl p-5 transition-opacity hover:opacity-80"
+      >
+        <Landmark size={20} className="shrink-0" />
+        <span>
+          <strong className="font-semibold">Add salary and transfers</strong>
+          <span className="block text-sm text-gray-400">From the daily emails of Scotiabank</span>
+        </span>
+        <ChevronRight size={18} className="ml-auto shrink-0" />
+      </Link>
     </main>
   );
 }

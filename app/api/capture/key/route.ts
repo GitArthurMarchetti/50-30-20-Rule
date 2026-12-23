@@ -10,9 +10,17 @@ type Handler = AuthenticatedHandler<Record<string, never>>;
 const getHandler: Handler = async (_request, _context, { userId }) => {
   const user = await prisma.user.findUniqueOrThrow({
     where: { id: userId },
-    select: { capture_key_hash: true, last_capture_at: true },
+    select: {
+      capture_key_hash: true,
+      last_capture_at: true,
+      bankStatements: { orderBy: { receivedAt: "desc" }, take: 1, select: { receivedAt: true } },
+    },
   });
-  return NextResponse.json({ hasKey: user.capture_key_hash !== null, lastCaptureAt: user.last_capture_at });
+  return NextResponse.json({
+    hasKey: user.capture_key_hash !== null,
+    lastCaptureAt: user.last_capture_at,
+    lastBankEmailAt: user.bankStatements[0]?.receivedAt ?? null,
+  });
 };
 
 /** Creates a key, replacing the previous one. It is only readable in this response. */

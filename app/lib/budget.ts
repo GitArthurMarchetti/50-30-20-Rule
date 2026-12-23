@@ -47,7 +47,7 @@ export function getBudgetProgress(type: BudgetType, amount: number, income: numb
   return {
     target,
     remaining,
-    progress: target > 0 ? Math.min(amount / target, 1) : amount > 0 ? 1 : 0,
+    progress: target > 0 ? Math.min(Math.max(amount / target, 0), 1) : amount > 0 ? 1 : 0,
     isOverspent: remaining < 0 && (type === "NEEDS" || type === "WANTS"),
   };
 }

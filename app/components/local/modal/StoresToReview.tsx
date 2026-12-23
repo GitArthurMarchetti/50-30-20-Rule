@@ -9,17 +9,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import CategorySelect from "@/app/components/local/modal/CategorySelect";
 import { useDashboard } from "@/app/context/DashboardContex";
 import { captureService, type StoreToReview } from "@/app/lib/client/capture-service";
 import type { Category } from "@/app/lib/client/category-service";
 import { formatCurrency } from "@/app/lib/formatters";
-
-const GROUPS = [
-  { type: "NEEDS", label: "Needs" },
-  { type: "WANTS", label: "Wants" },
-  { type: "RESERVES", label: "Reserves" },
-  { type: "INVESTMENTS", label: "Investments" },
-];
 
 interface StoreRowProps {
   store: StoreToReview;
@@ -61,21 +55,12 @@ function StoreRow({ store, categories, onConfirm }: StoreRowProps) {
         </p>
       )}
       <div className="mt-3 flex gap-2">
-        <select
-          aria-label={`Category for ${store.name}`}
+        <CategorySelect
+          label={`Category for ${store.name}`}
           value={categoryId}
-          onChange={(event) => setCategoryId(event.target.value)}
-          className="field min-w-0 flex-1"
-        >
-          <option value="" disabled>Choose a category</option>
-          {GROUPS.map(({ type, label }) => (
-            <optgroup key={type} label={label}>
-              {categories.filter((category) => category.type === type).map(({ id, name }) => (
-                <option key={id} value={id}>{name}</option>
-              ))}
-            </optgroup>
-          ))}
-        </select>
+          categories={categories}
+          onChange={setCategoryId}
+        />
         <button
           type="button"
           onClick={confirm}

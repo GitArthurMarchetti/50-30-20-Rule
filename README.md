@@ -59,6 +59,8 @@ This is a [Next.js](https://nextjs.org) project for managing personal finances u
 
 An iPhone shortcut (iOS 27) can send each Apple Pay purchase to `POST /api/capture` as soon as the Wallet notification arrives. Open `/capture` in the app to create the key and follow the steps. New stores ask for a category once; the next purchases there reuse it.
 
+Salary, deposits and transfers come from the daily Scotiabank emails. A Google Apps Script in the user's Gmail sends each list and the balance to `POST /api/capture/bank`; `/capture/bank` has the script and the steps. Every email repeats movements of the day before, so the new list is compared with the last one and checked against the change in the balance. A movement that matches a purchase from the phone or a transaction typed by hand is linked to it instead of added.
+
 ## 📜 Available Scripts
 
 ### Development

@@ -57,7 +57,8 @@ export default function TransactionForm({
   const save = async (event: FormEvent) => {
     event.preventDefault();
     const value = parseAmountString(amount);
-    if (!value || value < 0) {
+    // Money that came back is saved as a negative amount and can stay that way
+    if (!value || (value < 0 && !(transaction && transaction.amount < 0))) {
       setError("Enter an amount greater than zero.");
       amountRef.current?.focus();
       return;
